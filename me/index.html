@@ -202,10 +202,11 @@ const BUILT=[
   {n:'台語歌',songs:'BBOX8nClhfs,IR3iF4gVdhY,c6I9oVZII3g,kfotI6bu_L0,G7wajiv02HA,fOKQcemzjDU,S5g3yi6jInY,JQ1v8caY7-A,WKnPHmb3J38,ofEmXJsl1hc,jJjdVYTKAIQ,nnMMfq-T8Gg,ms-T5uzUwLI,Dr0U0djfwIk,mu8C0N0GlEg,4dX1AyaIc_g,ILIAZrb5gDo,W881UxL9qLg,CdcYu4eSD88,RU5Z8GPxYIE,fg2C8gJFvbM,aMzkwrHrGuw,sOhFOVdgHt8,vEaUVkop5c0,1Mf8zu4g7r0,3_NVTGLlm5g,8zWeCui6nv4,2QcpIElXlko,SnAQqgsgXpU,p16cY5D8mCk,9bQOCjoZITU,E7R1GJ0gdGU,Mj98n09S-Uk,GpZmxfoAAl8,IXGHUPAD1BA,AWuheUigs-g,fNwsF9JDoF8,Plf6uJcVVRI,-9FRe85bNnc,E3BkRA6BGAA,r4Pxj1CvTR8,G8BVg4iqxHg,ybGRRk3Vj9g,Or3BtqRaKtI,7tSl2F-SXRI,T7EzDH4Bwlk,RnyndgBgqV8,fdfOygUpdeg'.split(',')}
 ];
 /* ---------- 長片 ----------
-   一個鍵放一支很多首連在一起的影片（v 是影片代號）。放不出來就自己改播 old 那一份原本的歌。
+   一個鍵放一支很多首連在一起的影片（v 是影片代號）；要放兩支以上就寫成 ['第一支','第二支']，會照順序播、播完從頭來。
+   其中一支放不出來就只播別支，全部都放不出來就改播 old 那一份原本的歌。
    要換回原本的歌：把下面 DEF 第二台的 k 改成 four()。名字中間空一格，字會分成上下兩行 */
 const LONG=[
-  {n:'鄧麗君 中文',v:'dIvoKxRkfXk',old:0},
+  {n:'鄧麗君 中文',v:['vlLZOkN_ds0','2mXqaL4xITU'],old:0},
   {n:'鄧麗君 日文',v:'Vkg_vH_5Y6k',old:0},
   {n:'江蕙',       v:'TgdPxaE0mu0',old:1},
   {n:'洪榮宏',     v:'YOQ5vIcWCbI',old:2},
@@ -237,7 +238,7 @@ const LOOKS={
   jukebox:{"n":"點唱機","w":941,"h":1672,"screen":[164,282,781,708],"r":72,"keys":[[146,1148,341,1274],[375,1148,569,1274],[603,1148,799,1274],[146,1306,341,1434],[375,1306,569,1434],[603,1306,799,1434]],"see":[82,1552],"must":[92,1520],"side":[18,922],"band":[354,636],"hub":null,"c":"#c1a481","fx":[{"t":"glow"}]},
   blue:{"n":"藍色收音機","w":1166,"h":2076,"screen":[111,171,1056,848],"r":46,"keys":[[88,1262,569,1480],[597,1262,1078,1480],[88,1506,569,1724],[597,1506,1078,1724],[88,1750,569,1968],[597,1750,1078,1968]],"see":[24,2050],"must":[30,2010],"side":[30,1136],"band":[230,790],"hub":[583,1073,79,165,1],"c":"#ceb9b0","fx":[{"t":"needle","x":583,"y":1072.7,"r":173}]}
 };
-const PICS='looks/',VER='bdf17d2b';
+const PICS='looks/',VER='f42f5d54';
 const okSrc=s=>typeof s==='string'&&(/^(b[0-3]|v[0-4])$/.test(s)||/^[A-Za-z0-9_-]{10,80}$/.test(s));
 const lines=n=>{const a=n.trim().split(/\s+/);return a.length===2&&!/[\x00-\xff]/.test(a.join(''))?a:null};      /* 「鄧麗君 中文」＝兩行 */
 const width=n=>[...n].reduce((a,c)=>a+(c.charCodeAt(0)<256?.58:1),0);
@@ -400,7 +401,7 @@ function last(){const i=parseInt(mem.get(lastKey()),10);return names[i]?i:0}
 let tube=null,ready=false,loaded='',loadedAt=0,errs=0,tries=0,timer=0,lastTap=0;const spare={};
 const isLong=s=>/^v[0-4]$/.test(s),isBuilt=s=>isLong(s)||/^b[0-3]$/.test(s),old=i=>BUILT[i].songs||{listType:'playlist',list:BUILT[i].list,index:0},built=s=>isLong(s)?LONG[+s[1]].v:old(+s[1]);
 const srcOf=i=>{const s=R.k[i].s;return spare[s]||(isBuilt(s)?built(s):{listType:'playlist',list:s,index:0})};
-const idOf=i=>{const s=R.k[i].s;return spare[s]?s+'*':s};
+const dead=new Set(),idOf=i=>{const s=R.k[i].s;return spare[s]?s+'*'+(isLong(s)?dead.size:''):s};
 /* 一支長片用影片的指令，歌單用歌單的指令 */
 const send=(x,play)=>typeof x==='string'?tube[play?'loadVideoById':'cueVideoById']({videoId:x}):tube[play?'loadPlaylist':'cuePlaylist'](x);
 /* YouTube 現在拿著的是不是這個鍵的歌。廣告在播的時候它可能不理「換歌」，所以不能只看我們叫了什麼 */
@@ -476,8 +477,13 @@ function backup(i){
   let a=null;try{a=JSON.parse(mem.get('radio-good-'+s))}catch(e){}
   return Array.isArray(a)&&a.length&&(spare[s]=a);
 }
-/* 長片放不出來（被刪掉、不能在別的網頁播）：這次改播這個鍵原本的歌 */
-function swap(i){const s=R.k[i].s;return isLong(s)&&!spare[s]&&!!(spare[s]=old(LONG[+s[1]].old))}
+/* 長片放不出來（被刪掉、不能在別的網頁播）：這次改播這個鍵的另一支，都不行就播原本的歌 */
+function swap(i){
+  const s=R.k[i].s;if(!isLong(s))return false;
+  const all=[].concat(LONG[+s[1]].v),live=()=>all.filter(v=>!dead.has(v)),a=live();if(!a.length)return false;
+  const v=vid();dead.add(a.includes(v)?v:a[0]);const b=live();
+  spare[s]=b.length>1?b:b[0]||old(LONG[+s[1]].old);return true;
+}
 function rescue(){
   if(isBuilt(R.k[cur].s)||songs().length)return false;
   if(backup(cur)){start(cur);return true}
@@ -485,6 +491,8 @@ function rescue(){
 }
 /* 等一陣子還沒聲音，就請妳再按一下收音機的鍵（不用按 YouTube） */
 function watch(){later(7000,()=>{if(cur>=0&&mode==='wait'&&!chase()&&!rescue())ask()})}
+/* 清單裡一支播完：YouTube 自己會接下一支；五秒還沒接，就幫它接（最後一支接回第一支） */
+function over_(){const k=where(),n=songs().length;later(5000,()=>{if(where()===k)tube.playVideoAt(n?(k+1)%n:0);else tube.playVideo();set('wait');watch()})}
 function changed(s){
   if(cur<0)return;
   if(s===-1||s===0)blank();                          /* 換歌了：進度歸零，拉到一半的也不算 */
@@ -492,7 +500,7 @@ function changed(s){
   if(s===1){errs=tries=0;settle();clearTimeout(timer);timer=0;const one=typeof srcOf(cur)==='string';if(!one)tube.setLoop(true);set('playing');
     const k=R.k[cur].s,a=songs();if(!one&&a.length)seen[idOf(cur)]=a;if(!isBuilt(k)&&!spare[k]&&a.length)mem.set('radio-good-'+k,JSON.stringify(a.slice(0,200)));tick()}
   else if(s===2){clearTimeout(timer);set('paused')}
-  else if(s===0)typeof srcOf(cur)==='string'?later(1000,()=>{set('wait');tube.seekTo(0,true);tube.playVideo();watch()}):later(5000,()=>{tube.playVideoAt(0);set('wait');watch()});      /* 整份播完，從頭再來 */
+  else if(s===0)typeof srcOf(cur)==='string'?later(1000,()=>{set('wait');tube.seekTo(0,true);tube.playVideo();watch()}):over_();      /* 整份播完，從頭再來 */
   else if(s===3||s===-1){if(mode==='playing')later(1500,()=>{set('wait');watch()})}
 }
 function broken(code){
