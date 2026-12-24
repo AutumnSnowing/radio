@@ -84,6 +84,31 @@ body{background:#8d7568;font-family:Huninn,"PingFang TC","Microsoft JhengHei",sa
 #strip a{background:none;color:#cbd3e6;padding:0 6px}
 .asking #strip .tab{display:none}
 #say{display:none}.asking #say{display:block}
+/* 上一首、進度、下一首 */
+#deck{position:absolute;left:0;right:0;bottom:46px;height:48px;display:flex;align-items:stretch;justify-content:center;gap:4px;padding:0 6px;background:#22283c;color:#cbd3e6}
+#deck button{flex:none;min-width:52px;border:0;background:none;color:#fffaf0;display:flex;align-items:center;justify-content:center;gap:6px;font:600 16px/1 Huninn,"PingFang TC",sans-serif;padding:0 8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#deck button span{display:none}
+#deck button svg{width:28px;height:28px;fill:currentColor}
+#deck button:active{color:#e6b8b7}
+#deck button:disabled{opacity:.35}
+#seek{position:relative;flex:1;min-width:0;max-width:760px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#rail{position:absolute;left:14px;right:14px;top:17px;height:6px;border-radius:3px;background:#4d5675}
+#fill{position:absolute;inset:0;border-radius:3px;background:#e6b8b7;transform-origin:0 50%;transform:scaleX(0)}
+#knob{position:absolute;left:0;top:-8px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fffaf0;box-shadow:0 1px 4px rgba(0,0,0,.45);transition:transform .15s}
+.held #knob{transform:scale(1.3)}
+#tnow,#tall{position:absolute;bottom:3px;font:13px/1 -apple-system,"PingFang TC",sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+#tnow{left:14px}#tall{right:14px}
+.held #tnow{color:#ffe9a0;font-weight:600}
+#seek.off{pointer-events:none}#seek.off #rail{opacity:.4}#seek.off #knob{display:none}
+#deck :focus-visible,#seek:focus-visible{outline:3px solid #fffaf0;outline-offset:-3px;border-radius:10px}
+#hint{display:none;flex:1;min-width:0;font-size:15px;line-height:46px;color:#ffe9a0;text-align:center;white-space:nowrap;overflow:hidden}
+@media (min-width:600px){#deck{gap:12px}#deck button{padding:0 14px}#deck button span{display:inline}}
+/* 很矮的手機：按了歌之後，這一條放在設定那一條裡面 */
+.tight #deck{display:none}
+.tight.live #deck{display:flex;bottom:0;height:46px;right:94px;background:none;padding:0 0 0 2px;gap:0}
+.tight.live #deck button{min-width:46px;padding:0}
+.tight.live #strip .mid{visibility:hidden}.tight.live #strip a{display:none}
+.tight.asking #seek{display:none}.tight.asking #hint{display:block}
 /* 換外觀 */
 #rack{position:absolute;left:0;right:0;bottom:0;display:none;background:#fffaf2;border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(20,24,40,.35);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
 #rack.on{display:block}
@@ -147,6 +172,9 @@ html.edit{overflow:auto;height:auto}
 <p id="turn">把手機轉直，就看得到全部的鍵。</p>
 </div>
 <nav id="strip" aria-label="設定"></nav>
+<div id="deck" role="group" aria-label="換歌和進度"><button type="button" id="prev" aria-label="上一首" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.6v14H6zM19 5.6v12.8a.8.8 0 0 1-1.25.66L9.6 12.7a.85.85 0 0 1 0-1.4l8.15-6.36A.8.8 0 0 1 19 5.6z"/></svg><span>上一首</span></button>
+<div id="seek" class="off" role="slider" tabindex="0" aria-label="歌播到哪裡" aria-valuemin="0"><div id="rail"><i id="fill"></i><i id="knob"></i></div><span id="tnow"></span><span id="tall"></span></div><p id="hint" aria-hidden="true"></p>
+<button type="button" id="next" aria-label="下一首" disabled><span>下一首</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5H18v14h-2.6zM5 5.6v12.8a.8.8 0 0 0 1.25.66l8.15-6.36a.85.85 0 0 0 0-1.4L6.25 4.94A.8.8 0 0 0 5 5.6z"/></svg></button></div>
 <div id="rack" role="dialog" aria-label="換外觀"></div>
 <p class="sr" id="live" aria-live="polite"></p>
 </div>
@@ -183,7 +211,7 @@ const LOOKS={
   jukebox:{"n":"點唱機","w":941,"h":1672,"screen":[164,282,781,708],"r":72,"keys":[[146,1148,341,1274],[375,1148,569,1274],[603,1148,799,1274],[146,1306,341,1434],[375,1306,569,1434],[603,1306,799,1434]],"see":[82,1552],"must":[92,1520],"side":[18,922],"band":[354,636],"c":"#c1a481","fx":[{"t":"glow"}]},
   blue:{"n":"藍色收音機","w":1166,"h":2076,"screen":[111,171,1056,848],"r":46,"keys":[[88,1262,569,1480],[597,1262,1078,1480],[88,1506,569,1724],[597,1506,1078,1724],[88,1750,569,1968],[597,1750,1078,1968]],"see":[24,2050],"must":[30,2010],"side":[30,1136],"band":[230,790],"c":"#ceb9b0","fx":[{"t":"needle","x":583,"y":1072.7,"r":173}]}
 };
-const PICS='looks/';
+const PICS='looks/',VER='57149cba';
 const okSrc=s=>typeof s==='string'&&(/^b[0-3]$/.test(s)||/^[A-Za-z0-9_-]{10,80}$/.test(s));
 const width=n=>[...n].reduce((a,c)=>a+(c.charCodeAt(0)<256?.58:1),0);
 const goodKeys=k=>Array.isArray(k)&&k.length>0&&k.length<=MAXKEY&&k.every(x=>x&&typeof x.n==='string'&&x.n.trim()&&width(x.n)<=8&&okSrc(x.s));
@@ -223,7 +251,9 @@ window.onYouTubeIframeAPIReady=onYouTubeIframeAPIReady;
 const loadYT=f=>{YTready=f;const j=document.createElement('script');j.src='https://www.youtube.com/iframe_api';j.async=true;document.head.append(j)};
 
 /* ==================== 收音機 ==================== */
-const STRIP=46,VIDEO=201;
+const STRIP=46,DECK=48,VIDEO=201;
+/* 最下面：設定那一條，上面再一條「上一首、進度、下一首」。很矮的手機兩條併成一條，不然鍵會太小 */
+const tight=(W,H,tabs)=>W<600&&W<H&&H<660&&!tabs,foot=(W,H,tabs)=>STRIP+(tight(W,H,tabs)?0:DECK);
 const NEEDLE_AT=[-40,-13,14,41,-26,28];                              /* 有指針的那台：每個鍵一個「電台」 */
 const two=n=>[...n].length===2&&width(n)===2,wide=n=>two(n)?2.32:Math.max(width(n),1);   /* 名字寬度，單位是字高 */
 
@@ -254,7 +284,7 @@ function plan(W,H,cur,names,L){
 /* PLAN-END */
 
 function radio(){
-const stage=$('stage'),art=$('art'),over=$('over'),tv=$('tv'),strip=$('strip'),rack=$('rack');
+const stage=$('stage'),deck=$('deck'),seek=$('seek'),art=$('art'),over=$('over'),tv=$('tv'),strip=$('strip'),rack=$('rack');
 const move=(e,p)=>{e.style.transform=`translate(${p.x}px,${p.y}px) scale(${p.s})`};
 const put=(e,b)=>{e.style.left=b.x+'px';e.style.top=b.y+'px';e.style.width=b.w+'px';e.style.height=b.h+'px'};
 let S=(DRAFT&&readMem('radio-draft'))||readMem('radio-set')||DEF,at=1,R=null,names=[],L=null,face='',cur=-1,mode='',F=null,want='';
@@ -282,7 +312,8 @@ function build(){
   rack.innerHTML='<div class="top"><b>選一台妳喜歡的</b><button type="button" data-a="done">好了</button></div><p id="oops"></p><div class="all">'+Object.keys(LOOKS).map(k=>`<button type="button" data-k="${k}"${k===face?' class="on" aria-pressed="true"':''}><img alt="" src="${PICS}${k}-s.webp">${LOOKS[k].n}</button>`).join('')+'</div>';
 }
 function show(){
-  const W=innerWidth,H=innerHeight-STRIP;if(!innerWidth||!innerHeight||!L)return;
+  const W=innerWidth,tabs=S.r.length>2,H=innerHeight-foot(W,innerHeight,tabs);if(!innerWidth||!innerHeight||!L)return;
+  B.classList.toggle('tight',tight(W,innerHeight,tabs));
   F=plan(W,H,cur,names,L);stage.style.height=H+'px';art.style.transform=F.k>1?`scaleX(${F.k})`:'';
   for(const id of ['pic','glow']){const e=id==='pic'||L.fx.some(f=>f.t==='glow')?$(id):null;if(!e)continue;put(e,{x:F.x,y:F.y,w:F.w,h:F.h});
     for(let i=0;i<3;i++){const c=F.cuts,u=F.src,k=(c[i+1]-c[i])/(u[i+1]-u[i]),y=$(id+i).style;y.top=c[i]+'px';y.height=c[i+1]-c[i]+'px';y.backgroundSize=`100% ${L.h*k}px`;y.backgroundPosition=`0 ${-u[i]*k}px`}}
@@ -308,7 +339,7 @@ function show(){
 const SAY={wait:'找歌中，等一下',again:'再按一下就會播',touch:'點一下上面的螢幕',paused:'',fail:'放不出來，按別的看看',net:'網路不通，等一下再按',local:'要放到網站上才能播'};
 function set(m){
   mode=m;B.classList.toggle('playing',m==='playing');B.classList.toggle('wait',m==='wait');B.classList.toggle('idle',!!m&&m!=='playing'&&m!=='wait');B.classList.toggle('asking',!!SAY[m]);
-  $('say').textContent=SAY[m]||'';label();
+  $('say').textContent=$('hint').textContent=SAY[m]||'';label();paint();
   $('live').textContent=cur<0?'':m==='playing'?'正在播'+names[cur]:m==='paused'?'停住了':SAY[m]||'';
 }
 function label(){names.forEach((n,i)=>$('b'+i).setAttribute('aria-label',i===cur?(mode==='playing'?'停止'+n:'繼續播'+n):'播放'+n))}
@@ -333,9 +364,43 @@ const songs=()=>{let a=null;try{a=tube.getPlaylist()}catch(e){}return Array.isAr
 /* 手機擋住聲音時：先請妳再按一次收音機的鍵；按了兩次還是不行，最後才請妳點螢幕 */
 const ask=()=>{clearTimeout(timer);set(++tries>2?'touch':'again')};
 const later=(ms,f)=>{clearTimeout(timer);timer=setTimeout(f,ms)};
+/* ---------- 上一首、下一首、進度 ----------
+   dur 這首多長（0＝還不知道，不能拉）；drag 手指拉到哪；hold 剛拉完，等 YouTube 跟上；
+   aim 正要去第幾首；dir 往前還是往後找（遇到不能播的歌，照原來的方向再跳一首） */
+let dur=0,pos=0,drag=null,pid=0,hold=null,aim=null,dir=1,movedAt=0;
+const clock=t=>{t=Math.floor(Math.max(0,t));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,p=v=>String(v).padStart(2,'0');return(h?h+':'+p(m):m)+':'+p(t%60)};
+const canSkip=()=>ready&&cur>=0&&mode!=='net'&&mode!=='local'&&songs().length>1;
+const canSeek=()=>ready&&cur>=0&&dur>0&&(mode==='playing'||mode==='paused'||mode==='wait');
+function paint(){
+  const p=drag===null?pos:drag,f=dur?Math.min(1,p/dur):0,c=canSeek(),k=!canSkip();
+  $('prev').disabled=$('next').disabled=k;seek.classList.toggle('off',!c);seek.classList.toggle('held',drag!==null);
+  $('fill').style.transform=`scaleX(${f.toFixed(4)})`;$('knob').style.left=(f*100).toFixed(2)+'%';
+  $('tnow').textContent=dur?clock(p):'';$('tall').textContent=dur?clock(dur):'';
+  seek.setAttribute('aria-disabled',String(!c));seek.setAttribute('aria-valuemax',String(Math.round(dur)));seek.setAttribute('aria-valuenow',String(Math.round(p)));seek.setAttribute('aria-valuetext',dur?clock(p)+'，全長 '+clock(dur):'還沒開始');
+}
+const blank=()=>{dur=pos=0;drag=hold=null;paint()};
+const where=()=>{let i=-1;try{i=tube.getPlaylistIndex()}catch(e){}return i>=0?i:0};
+const settle=()=>{if(aim===null||where()===aim||Date.now()-movedAt>3000){aim=null;dir=1}};
+function tick(){
+  if(cur>=0&&(mode==='playing'||mode==='paused')){
+    let d=0,t=0;try{d=tube.getDuration();t=tube.getCurrentTime()}catch(e){}
+    dur=d>0&&isFinite(d)?d:0;t=t>0?t:0;if(mode==='playing')settle();
+    if(hold&&(Math.abs(t-hold.t)<3||Date.now()>hold.until))hold=null;
+    if(!hold)pos=t;if(!dur)drag=null;
+  }
+  paint();
+}
+function step(d){                                  /* 到最後一首就接第一首，第一首往前就是最後一首 */
+  const n=songs().length;movedAt=Date.now();blank();
+  if(!n){if(d>0)tube.nextVideo();else tube.previousVideo();return}
+  aim=((aim===null?where():aim)+d+n)%n;tube.playVideoAt(aim);
+}
+function skip(d){if(!canSkip())return;dir=d;errs=tries=0;set('wait');step(d);watch()}
+function go(t){t=Math.max(0,Math.min(t,dur-1));drag=null;pos=t;hold={t,until:Date.now()+4000};tube.seekTo(t,true);paint()}
+const PAD=14,spot=e=>{const b=seek.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-b.left-PAD)/(b.width-2*PAD)))*dur};
 function cue(){if(!ready||cur>=0||!R)return;const i=last();loaded=idOf(i);loadedAt=Date.now();tube.cuePlaylist(srcOf(i))}
 function start(i){
-  errs=tries=0;set('wait');
+  errs=tries=0;aim=null;dir=1;blank();set('wait');
   if(!ready){later(9000,()=>set('net'));return}
   tube.playVideo();                                /* 先叫一次播放，再換歌單 */
   if(loaded!==idOf(i)){loaded=idOf(i);loadedAt=Date.now();tube.loadPlaylist(srcOf(i))}
@@ -356,8 +421,9 @@ function rescue(){
 function watch(){later(7000,()=>{if(cur>=0&&mode==='wait'&&!rescue())ask()})}
 function changed(s){
   if(cur<0)return;
-  if(s===1){errs=tries=0;clearTimeout(timer);tube.setLoop(true);set('playing');
-    const k=R.k[cur].s,a=songs();if(!isBuilt(k)&&!spare[k]&&a.length)mem.set('radio-good-'+k,JSON.stringify(a.slice(0,200)))}
+  if(s===-1||s===0)blank();                          /* 換歌了：進度歸零，拉到一半的也不算 */
+  if(s===1){errs=tries=0;settle();clearTimeout(timer);tube.setLoop(true);set('playing');
+    const k=R.k[cur].s,a=songs();if(!isBuilt(k)&&!spare[k]&&a.length)mem.set('radio-good-'+k,JSON.stringify(a.slice(0,200)));tick()}
   else if(s===2){clearTimeout(timer);set('paused')}
   else if(s===0)later(5000,()=>{tube.playVideoAt(0);set('wait');watch()});      /* 整份播完，從頭再來 */
   else if(s===3||s===-1){if(mode==='playing')later(1500,()=>{set('wait');watch()})}
@@ -369,7 +435,7 @@ function broken(code){
   if(rescue())return;
   /* 這首不能在別的網頁播，或被下架：跳下一首；連著太多首都不行才說 */
   if(++errs>15){clearTimeout(timer);set('fail');return}
-  set('wait');later(700,()=>{tube.nextVideo();watch()});
+  blank();set('wait');later(700,()=>{step(dir);watch()});
 }
 function tap(i){
   const now=Date.now();if(now-lastTap<900||!names[i])return;lastTap=now;   /* 連按兩下只算一次 */
@@ -384,7 +450,7 @@ function tap(i){
 /* 換到另一台：先停，再換 */
 function turnTo(n){
   if(!S.r[n]||n===at)return;if(ready&&cur>=0)tube.stopVideo();clearTimeout(timer);
-  at=n;cur=-1;mem.set('radio-at',n);dressed();
+  at=n;cur=-1;blank();mem.set('radio-at',n);dressed();
 }
 function dressed(){B.classList.add('still');mode='';const f=myFace(),go=()=>{face=f;want=f;build();show();set('');cue();requestAnimationFrame(()=>requestAnimationFrame(()=>B.classList.remove('still')))};go()}
 /* 開著的時候設定有新的：沒在播就馬上換，在播就等下次打開 */
@@ -398,15 +464,30 @@ async function refresh(){
 $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tap(+b.id.slice(1))});
 strip.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dress')rack.classList.add('on');else turnTo(+b.dataset.r)});
 rack.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='done'){rack.classList.remove('on');mem.set('radio-met','1')}else{mem.set('radio-met','1');wear(b.dataset.k,true)}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+$('prev').addEventListener('click',()=>skip(-1));$('next').addEventListener('click',()=>skip(1));
+seek.addEventListener('pointerdown',e=>{if(!canSeek()||drag!==null||e.button)return;pid=e.pointerId;try{seek.setPointerCapture(pid)}catch(x){}drag=spot(e);paint()});
+seek.addEventListener('pointermove',e=>{if(drag!==null&&e.pointerId===pid){drag=spot(e);paint()}});
+seek.addEventListener('pointerup',e=>{if(drag!==null&&e.pointerId===pid){const t=spot(e);if(canSeek())go(t);else{drag=null;paint()}}});
+seek.addEventListener('pointercancel',e=>{if(e.pointerId===pid){drag=null;paint()}});
+seek.addEventListener('keydown',e=>{const d={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(d&&canSeek()){e.preventDefault();go(pos+d)}});
+/* 網站上有新版：沒在播就自己換過去，不用重加到主畫面。同一版十分鐘內只試一次，不會一直重來 */
+async function fresh(){
+  if(DRAFT||cur>=0)return;
+  try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=(await r.text()).trim(),o=(mem.get('radio-new')||'').split(' ');
+    if(!/^[0-9a-f]{8}$/.test(v)||v===VER||(o[0]===v&&Date.now()-o[1]<6e5))return;
+    const mark=v+' '+Date.now();mem.set('radio-new',mark);if(mem.get('radio-new')!==mark)return;
+    await fetch(location.pathname,{cache:'reload'});if(cur<0)location.reload()}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();fresh()}});
 let rz=0;addEventListener('resize',()=>{B.classList.add('still');cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{show();requestAnimationFrame(()=>B.classList.remove('still'))})});
 pickRadio();dressed();if(!mem.get('radio-met')&&!F.turn)rack.classList.add('on');       /* 第一次打開：直接讓妳選 */
 loadYT(()=>{
   tube=new YT.Player('yt',{width:'100%',height:'100%',
     playerVars:{controls:0,disablekb:1,fs:0,rel:0,playsinline:1,iv_load_policy:3,origin:location.origin},
-    events:{onReady(){ready=true;if(cur>=0)start(cur);else cue()},onStateChange:e=>changed(e.data),onError:e=>broken(e.data),onAutoplayBlocked(){if(cur>=0&&mode==='wait')ask()}}});
+    events:{onReady(){ready=true;const beat=()=>{tick();setTimeout(beat,500)};beat();if(cur>=0)start(cur);else cue()},onStateChange:e=>changed(e.data),onError:e=>broken(e.data),onAutoplayBlocked(){if(cur>=0&&mode==='wait')ask()}}});
 });
-refresh();
+refresh();fresh();
 }
 
 /* ==================== 維護頁（網址後面加 ?edit） ====================
