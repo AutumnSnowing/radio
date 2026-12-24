@@ -204,12 +204,13 @@ const BUILT=[
 /* ---------- 長片 ----------
    一個鍵放一支很多首連在一起的影片（v 是影片代號）；要放兩支以上就寫成 ['第一支','第二支']，會照順序播、播完從頭來。
    其中一支放不出來就只播別支，全部都放不出來就改播 old 那一份原本的歌。
+   off:1 是先收起來，頁面上沒有這個鍵；要放回來就把 off:1 拿掉。次序不要動，也不要刪。
    要換回原本的歌：把下面 DEF 第二台的 k 改成 four()。名字中間空一格，字會分成上下兩行 */
 const LONG=[
   {n:'鄧麗君 中文',v:['vlLZOkN_ds0','2mXqaL4xITU'],old:0},
   {n:'鄧麗君 日文',v:'Vkg_vH_5Y6k',old:0},
-  {n:'江蕙',       v:'TgdPxaE0mu0',old:1},
-  {n:'洪榮宏',     v:'YOQ5vIcWCbI',old:2},
+  {n:'江蕙',       v:['TgdPxaE0mu0','mwxQ9jD78IM'],old:1},
+  {n:'洪榮宏',     v:'YOQ5vIcWCbI',old:2,off:1},
   {n:'台語歌',     v:'q5WetMz227A',old:3}
 ];
 /* ---------- 設定 ----------
@@ -218,7 +219,7 @@ const LONG=[
    MOM：等原本那一頁也換成會讀設定的版本，才改成 true */
 const MOM=false;
 const four=()=>BUILT.map((b,i)=>({n:b.n,s:'b'+i}));
-const long=()=>LONG.map((b,i)=>({n:b.n,s:'v'+i}));
+const long=()=>LONG.map((b,i)=>({n:b.n,s:'v'+i})).filter((k,i)=>!LONG[i].off);
 const DEF={v:1,i:0,t:'',r:[{n:'原本那台',look:'first',k:four()},{n:'我的第一台',look:'cassette',k:long()}]};
 const MAXKEY=5,PAUSE=5,MAXRADIO=9,FILE='radios.txt',OPEN='<<<RADIO',CLOSE='RADIO>>>';
 /* ---------- 樣子 ----------
@@ -238,7 +239,7 @@ const LOOKS={
   jukebox:{"n":"點唱機","w":941,"h":1672,"screen":[164,282,781,708],"r":72,"keys":[[146,1148,341,1274],[375,1148,569,1274],[603,1148,799,1274],[146,1306,341,1434],[375,1306,569,1434],[603,1306,799,1434]],"see":[82,1552],"must":[92,1520],"side":[18,922],"band":[354,636],"hub":null,"c":"#c1a481","fx":[{"t":"glow"}]},
   blue:{"n":"藍色收音機","w":1166,"h":2076,"screen":[111,171,1056,848],"r":46,"keys":[[88,1262,569,1480],[597,1262,1078,1480],[88,1506,569,1724],[597,1506,1078,1724],[88,1750,569,1968],[597,1750,1078,1968]],"see":[24,2050],"must":[30,2010],"side":[30,1136],"band":[230,790],"hub":[583,1073,79,165,1],"c":"#ceb9b0","fx":[{"t":"needle","x":583,"y":1072.7,"r":173}]}
 };
-const PICS='looks/',VER='f42f5d54';
+const PICS='looks/',VER='efae2328';
 const okSrc=s=>typeof s==='string'&&(/^(b[0-3]|v[0-4])$/.test(s)||/^[A-Za-z0-9_-]{10,80}$/.test(s));
 const lines=n=>{const a=n.trim().split(/\s+/);return a.length===2&&!/[\x00-\xff]/.test(a.join(''))?a:null};      /* 「鄧麗君 中文」＝兩行 */
 const width=n=>[...n].reduce((a,c)=>a+(c.charCodeAt(0)<256?.58:1),0);
@@ -314,6 +315,8 @@ function plan(W,H,cur,names,L){
     if(n===cur){F.name[n]=at(.36,Math.min(K.h*.42,K.w*.84/Math.max(wn,3)));
       const h=K.h*.27,w=Math.min(h*2.1,K.w*.5);F.bars={x:K.x+(K.w-w)/2,y:K.y+K.h*.65,w,h};F.icon={x:K.x+K.w/2-h/2,y:K.y+K.h*.65,w:h,h}}
   });
+  /* 只有四個唱歌的鍵：「開始／暫停」往左加寬，蓋住空的那一格，不留沒用的鍵 */
+  {const p=F.key[PAUSE],e=F.key[PAUSE-1];F.pause=names.length===PAUSE-1?{x:e.x,y:e.y,w:p.x+p.w-e.x,h:p.y+p.h-e.y}:p}
   /* 中間的圓鍵：至少 52 大，但不碰到影片，也不碰到下面的鍵 */
   if(L.hub){const [hx,hy,hr,hh]=L.hub,cy=Y(hy),room=Math.min(F.key[0].y-cy,cy-F.glass.y-F.glass.h)-1,r=Math.max(hr*s,Math.min(26,room));
     F.hub={x:Z(hx),y:cy,r,hit:Math.max(r,Math.min(room,hh*s))}}
@@ -338,7 +341,7 @@ const MARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 4
 /* 做出這台的鍵、字和零件。YouTube 的框不動，所以換外觀不會斷歌 */
 function build(){
   R=S.r[at];names=R.k.map(k=>k.n.trim());L=LOOKS[face];const url=PICS+face;
-  $('keys').innerHTML=L.keys.slice(0,MAXKEY).map((k,i)=>i<names.length?`<button type="button" id="b${i}"></button>`:`<a id="b${i}" href="?edit=${at}" aria-label="加一個鍵">＋</a>`).join('')
+  $('keys').innerHTML=L.keys.slice(0,MAXKEY).map((k,i)=>i<names.length?`<button type="button" id="b${i}"></button>`:names.length===PAUSE-1?'':`<a id="b${i}" href="?edit=${at}" aria-label="加一個鍵">＋</a>`).join('')
     +`<button type="button" id="act" class="pp">${MARK}<b id="word"></b></button>`+(L.hub?`<button type="button" id="hub" class="pp ${['bare','disc','paw'][L.hub[4]]}"><i></i>${MARK}</button>`:'');
   over.innerHTML=names.map((n,i)=>`<div class="lamp" id="q${i}"></div>`).join('')+names.map((n,i)=>`<div class="name${two(n)?' two':''}" id="n${i}">${esc(lines(n)?lines(n)[0]:n)}</div>${lines(n)?`<div class="sub s${i%2}${two(lines(n)[1])?' two':''}" id="s${i}">${esc(lines(n)[1])}</div>`:''}`).join('')
     +'<div id="bars"><i></i><i></i><i></i><i></i><i></i></div><svg id="icon" viewBox="-1 -1 2 2"><path d="M-.45-.7L.75 0L-.45.7z" fill="#2b2a3a" stroke="#2b2a3a" stroke-width=".2" stroke-linejoin="round"/></svg><div class="tap" id="tap"></div>';
@@ -368,10 +371,10 @@ function show(){
     if(f.cap){const [a,c,d,g]=f.cap;put($('y'+i),{x:F.X(a),y:F.Y(c),w:(d-a)*s,h:(g-c)*s})}});
   if(cur>=0)B.style.setProperty('--a',NEEDLE_AT[cur]+'deg');
   put(tv,F.tv);tv.classList.toggle('on',cur>=0);B.classList.toggle('live',cur>=0);
-  L.keys.slice(0,MAXKEY).forEach((k,i)=>{const e=$('b'+i),K=F.key[i],r=K.h*.28+'px';put(e,K);e.style.borderRadius=r;
+  L.keys.slice(0,MAXKEY).forEach((k,i)=>{if(i>=names.length&&names.length===PAUSE-1)return;const e=$('b'+i),K=F.key[i],r=K.h*.28+'px';put(e,K);e.style.borderRadius=r;
     if(i<names.length){const q=$('q'+i);put(q,K);q.style.borderRadius=r;q.classList.toggle('on',i===cur);move($('n'+i),F.name[i]);const u=F.sub[i];if(u){const e2=$('s'+i);put(e2,u);e2.style.fontSize=u.f+'px';e2.style.lineHeight=u.h+'px';e2.style.borderRadius=u.h*.3+'px'}}else{e.style.fontSize=K.h*.4+'px';e.style.lineHeight=K.h+'px'}});
   if(cur>=0){put($('bars'),F.bars);put($('icon'),F.icon)}
-  const pk=F.key[PAUSE],pe=$('act');put(pe,pk);pe.style.borderRadius=pk.h*.28+'px';pe.style.setProperty('--f',Math.min(pk.h*.46,pk.w*.27).toFixed(1)+'px');
+  const pk=F.pause,pe=$('act');put(pe,pk);pe.style.borderRadius=pk.h*.28+'px';pe.style.setProperty('--f',Math.min(pk.h*.46,pk.w*.27).toFixed(1)+'px');
   if(L.hub){const h=F.hub,he=$('hub');put(he,{x:h.x-h.hit,y:h.y-h.hit,w:2*h.hit,h:2*h.hit});he.style.setProperty('--r',h.r.toFixed(1)+'px')}
   const tn=$('turn');tn.style.display=F.turn?'block':'none';if(F.turn){tn.style.left=F.right+20+'px';tn.style.top=H*.25+'px';tn.style.width=Math.max(120,W-F.right-40)+'px'}
   $('dress').style.display=F.turn?'none':'';if(F.turn)rack.classList.remove('on');
@@ -392,8 +395,8 @@ function wear(k,save){
   im.onerror=()=>{if(want===k)$('oops').textContent='這台的圖沒有載到，再按一次看看。'};
   im.src=PICS+k+'.webp';
 }
-const lastKey=()=>'radio-last2-'+at;
-function last(){const i=parseInt(mem.get(lastKey()),10);return names[i]?i:0}
+const lastKey=()=>'radio-last3-'+at;
+function last(){return Math.max(0,R.k.findIndex(k=>k.s+(k.u||'')===mem.get(lastKey())))}      /* 記的是哪一份歌，不是第幾個鍵；那個鍵收起來了就回到第一個 */
 
 /* ---------- YouTube 播放器 ----------
    一打開頁面就先把播放器準備好，按下去的同一下就叫它播，這樣手機比較肯讓它出聲。
@@ -516,13 +519,13 @@ function broken(code){
 function flash(b,r){const t=$('tap');put(t,b);t.style.borderRadius=r+'px';t.classList.remove('go');void t.offsetWidth;t.classList.add('go')}
 function tap(i,from){
   const now=Date.now();if(now-lastTap<900||!names[i])return;lastTap=now;   /* 連按兩下只算一次 */
-  const h=F.hub;if(from==='act')flash(F.key[PAUSE],F.key[PAUSE].h*.28);else if(from==='hub')flash({x:h.x-h.r,y:h.y-h.r,w:2*h.r,h:2*h.r},h.r);else flash(F.key[i],F.key[i].h*.28);
+  const h=F.hub;if(from==='act')flash(F.pause,F.pause.h*.28);else if(from==='hub')flash({x:h.x-h.r,y:h.y-h.r,w:2*h.r,h:2*h.r},h.r);else flash(F.key[i],F.key[i].h*.28);
   if(i===cur){
     if(mode==='playing'){tube.pauseVideo();return}
     if(mode==='fail'||mode==='net'||!ready||off()){loaded='';start(i);return}
     set('wait');tube.playVideo();watch();return;
   }
-  cur=i;mem.set(lastKey(),i);mode='wait';show();start(i);
+  cur=i;mem.set(lastKey(),R.k[i].s+(R.k[i].u||''));mode='wait';show();start(i);
 }
 /* 換到另一台：先停，再換 */
 function turnTo(n){
