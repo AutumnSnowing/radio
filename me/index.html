@@ -59,6 +59,21 @@ body{background:#8d7568;font-family:Huninn,"PingFang TC","Microsoft JhengHei",sa
 .tap{position:absolute;background:#2b2a3a;opacity:0;pointer-events:none}
 .tap.go{animation:tap .45s ease-out}
 @keyframes tap{0%{opacity:.25}to{opacity:0}}
+/* 開始／暫停：第六個鍵，每一台都在同一個位置；中間有圓鈕的，圓鈕也一樣 */
+.pp svg{position:relative;flex:none;fill:currentColor;overflow:visible}
+.pp .hold,.playing .pp .go{display:none}.playing .pp .hold{display:inline}
+.wait .pp svg{animation:dots 1s ease-in-out infinite alternate}
+#keys #act{display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*.24);padding:0;color:#fffaf0;background:#3f6656;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.35)}
+#act svg{width:calc(var(--f)*.86);height:calc(var(--f)*.86)}
+#act b{font:600 var(--f)/1 Huninn,"PingFang TC",sans-serif;white-space:nowrap}
+#act:active{background:#335446}
+#keys #hub{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#22283c;padding:0}
+#hub i{position:absolute;left:50%;top:50%;width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(var(--r)*-1) 0 0 calc(var(--r)*-1);border-radius:50%}
+#hub.disc i{background:radial-gradient(circle at 38% 30%,#fffaf0,#f6e6d0 60%,#e6d0b2);box-shadow:0 0 0 calc(var(--r)*.09) #b98a3c,0 0 0 calc(var(--r)*.12) #6d4d1c}
+#hub.paw i{width:calc(var(--r)*1.36);height:calc(var(--r)*1.0);margin:calc(var(--r)*-.5) 0 0 calc(var(--r)*-.68);background:radial-gradient(closest-side,#fbeee0 78%,rgba(251,238,224,0))}
+#hub svg{width:calc(var(--r)*1.06);height:calc(var(--r)*1.06)}
+#hub.paw svg{width:calc(var(--r)*.86);height:calc(var(--r)*.86)}
+#hub:active i{filter:brightness(.92)}
 /* 音量條：只有真的在播的時候才動，不是照實際音量 */
 #bars{position:absolute;display:flex;align-items:center;justify-content:space-between;opacity:0}
 #bars i{display:block;width:13%;height:100%;border-radius:99px;background:#2b2a3a;transform:scaleY(.2)}
@@ -192,38 +207,40 @@ const BUILT=[
 ];
 /* ---------- 設定 ----------
    設定放在上一層的 radios.txt。讀不到、寫壞了，就用上次好的，再不行就用這一份。
-   第一台是原本那台，這一頁不播也不改；其他幾台是妳的，最多六個鍵。
+   第一台是原本那台，這一頁不播也不改；其他幾台最多五個唱歌的鍵；第六個鍵固定是「開始／暫停」。
    MOM：等原本那一頁也換成會讀設定的版本，才改成 true */
 const MOM=false;
 const four=()=>BUILT.map((b,i)=>({n:b.n,s:'b'+i}));
 const DEF={v:1,i:0,t:'',r:[{n:'原本那台',look:'first',k:four()},{n:'我的第一台',look:'cassette',k:four()}]};
-const MAXKEY=6,MAXRADIO=9,FILE='radios.txt',OPEN='<<<RADIO',CLOSE='RADIO>>>';
+const MAXKEY=5,PAUSE=5,MAXRADIO=9,FILE='radios.txt',OPEN='<<<RADIO',CLOSE='RADIO>>>';
 /* ---------- 樣子 ----------
    數字都是原圖上的像素。加一台：放一張直的圖、寫一行數字，跑 assets.py 和 build.py。
    screen 黑螢幕 [左,上,右,下]，r 圓角；keys 六個鍵；see 整台的上下，must 一定要看得到的上下，side 左右
-   band 螢幕中間可以拉長的一段（小手機上 YouTube 至少要 200x200）；fx 會動的零件 */
+   band 螢幕中間可以拉長的一段（小手機上 YouTube 至少要 200x200）；fx 會動的零件
+   hub 中間本來就有圓鈕的，圓鈕也能按開始／暫停 [中心x,中心y,看得到的半徑,按得到的半徑,0 圖上本來就是素的圓鈕／1 畫一顆圓鈕上去／2 貓掌] */
 const LOOKS={
-  cassette:{"n":"卡式機","w":941,"h":1672,"screen":[120,228,826,629],"r":31,"keys":[[134,1114,346,1242],[372,1114,584,1242],[610,1114,823,1242],[134,1273,346,1410],[372,1273,584,1410],[610,1273,823,1410]],"see":[112,1510],"must":[118,1502],"side":[66,890],"band":[262,595],"c":"#a78f6d","fx":[{"t":"spin","img":"reel","x":327,"y":847,"r":97,"cut":908,"s":7},{"t":"spin","img":"reel","x":630,"y":847,"r":97,"cut":908,"s":7}]},
-  globe:{"n":"雪球","w":941,"h":1672,"screen":[160,274,781,665],"r":33,"keys":[[152,1157,339,1290],[373,1157,564,1290],[597,1157,786,1290],[152,1331,339,1460],[373,1331,564,1460],[597,1331,786,1460]],"see":[14,1604],"must":[96,1506],"side":[4,937],"band":[312,618],"c":"#5c6070","fx":[{"t":"glow"},{"t":"snow","cx":471,"cy":490,"r":448,"bottom":835,"frame":[144,256,798,682]},{"t":"beat","img":"globe-knob","x":469,"y":997,"r":81}]},
-  record:{"n":"黑膠唱機","w":941,"h":1672,"screen":[110,249,830,648],"r":34,"keys":[[119,1102,337,1229],[362,1102,579,1229],[603,1102,821,1229],[119,1256,337,1386],[362,1256,579,1386],[603,1256,821,1386]],"see":[98,1490],"must":[104,1484],"side":[12,928],"band":[285,612],"c":"#b89770","fx":[{"t":"label","x":432.5,"y":818.5,"r":133,"sq":0.35,"cap":[417,782,450,826],"s":3.2}]},
-  xmas:{"n":"聖誕機","w":941,"h":1672,"screen":[107,256,834,645],"r":38,"keys":[[104,1158,330,1289],[359,1158,584,1289],[612,1158,839,1289],[104,1324,330,1454],[359,1324,584,1454],[612,1324,839,1454]],"see":[14,1552],"must":[112,1500],"side":[30,911],"band":[312,600],"c":"#b98953","fx":[{"t":"glow"},{"t":"beat","img":"xmas-knob","x":475,"y":944,"r":111}]},
-  bear:{"n":"小熊","w":941,"h":1672,"screen":[113,297,824,736],"r":55,"keys":[[101,1109,337,1257],[356,1109,587,1257],[604,1109,840,1257],[101,1287,337,1436],[356,1287,587,1436],[604,1287,840,1436]],"see":[70,1540],"must":[112,1512],"side":[16,914],"band":[356,676],"c":"#d0ab7d","fx":[{"t":"glow"},{"t":"beat","img":"bear-knob","x":468,"y":927.5,"r":106}]},
-  gray:{"n":"灰貓","w":941,"h":1672,"screen":[128,289,810,692],"r":38,"keys":[[127,1128,341,1260],[363,1128,576,1260],[597,1128,807,1260],[127,1290,341,1425],[363,1290,576,1425],[597,1290,807,1425]],"see":[78,1542],"must":[96,1500],"side":[16,941],"band":[330,655],"c":"#b89c77","fx":[{"t":"glow"},{"t":"beat","img":"gray-paw","x":468.5,"y":940,"r":111}]},
-  golden:{"n":"金貓","w":941,"h":1671,"screen":[125,289,809,692],"r":40,"keys":[[124,1126,341,1258],[360,1126,577,1258],[595,1126,808,1258],[124,1287,341,1426],[360,1287,577,1426],[595,1287,808,1426]],"see":[70,1542],"must":[90,1500],"side":[12,941],"band":[330,655],"c":"#bfa171","fx":[{"t":"glow"},{"t":"beat","img":"golden-paw","x":467.5,"y":940,"r":111}]},
-  amp:{"n":"深藍音響","w":941,"h":1672,"screen":[100,340,837,754],"r":40,"keys":[[119,1170,327,1290],[366,1170,573,1290],[612,1170,820,1290],[119,1330,327,1450],[366,1330,573,1450],[612,1330,820,1450]],"see":[86,1552],"must":[190,1520],"side":[38,906],"band":[385,708],"c":"#bb9d79","fx":[{"t":"spin","img":"amp-disc","x":470,"y":960.5,"r":91,"s":9}]},
-  jukebox:{"n":"點唱機","w":941,"h":1672,"screen":[164,282,781,708],"r":72,"keys":[[146,1148,341,1274],[375,1148,569,1274],[603,1148,799,1274],[146,1306,341,1434],[375,1306,569,1434],[603,1306,799,1434]],"see":[82,1552],"must":[92,1520],"side":[18,922],"band":[354,636],"c":"#c1a481","fx":[{"t":"glow"}]},
-  blue:{"n":"藍色收音機","w":1166,"h":2076,"screen":[111,171,1056,848],"r":46,"keys":[[88,1262,569,1480],[597,1262,1078,1480],[88,1506,569,1724],[597,1506,1078,1724],[88,1750,569,1968],[597,1750,1078,1968]],"see":[24,2050],"must":[30,2010],"side":[30,1136],"band":[230,790],"c":"#ceb9b0","fx":[{"t":"needle","x":583,"y":1072.7,"r":173}]}
+  cassette:{"n":"卡式機","w":941,"h":1672,"screen":[120,228,826,629],"r":31,"keys":[[134,1114,346,1242],[372,1114,584,1242],[610,1114,823,1242],[134,1273,346,1410],[372,1273,584,1410],[610,1273,823,1410]],"see":[112,1510],"must":[118,1502],"side":[66,890],"band":[262,595],"hub":null,"c":"#a78f6d","fx":[{"t":"spin","img":"reel","x":327,"y":847,"r":97,"cut":908,"s":7},{"t":"spin","img":"reel","x":630,"y":847,"r":97,"cut":908,"s":7}]},
+  globe:{"n":"雪球","w":941,"h":1672,"screen":[160,274,781,665],"r":33,"keys":[[152,1157,339,1290],[373,1157,564,1290],[597,1157,786,1290],[152,1331,339,1460],[373,1331,564,1460],[597,1331,786,1460]],"see":[14,1604],"must":[96,1506],"side":[4,937],"band":[312,618],"hub":[469,997,81,100,0],"c":"#5c6070","fx":[{"t":"glow"},{"t":"snow","cx":471,"cy":490,"r":448,"bottom":835,"frame":[144,256,798,682]},{"t":"beat","img":"globe-knob","x":469,"y":997,"r":81}]},
+  record:{"n":"黑膠唱機","w":941,"h":1672,"screen":[110,249,830,648],"r":34,"keys":[[119,1102,337,1229],[362,1102,579,1229],[603,1102,821,1229],[119,1256,337,1386],[362,1256,579,1386],[603,1256,821,1386]],"see":[98,1490],"must":[104,1484],"side":[12,928],"band":[285,612],"hub":null,"c":"#b89770","fx":[{"t":"label","x":432.5,"y":818.5,"r":133,"sq":0.35,"cap":[417,782,450,826],"s":3.2}]},
+  xmas:{"n":"聖誕機","w":941,"h":1672,"screen":[107,256,834,645],"r":38,"keys":[[104,1158,330,1289],[359,1158,584,1289],[612,1158,839,1289],[104,1324,330,1454],[359,1324,584,1454],[612,1324,839,1454]],"see":[14,1552],"must":[112,1500],"side":[30,911],"band":[312,600],"hub":[475,944,100,138,0],"c":"#b98953","fx":[{"t":"glow"},{"t":"beat","img":"xmas-knob","x":475,"y":944,"r":111}]},
+  bear:{"n":"小熊","w":941,"h":1672,"screen":[113,297,824,736],"r":55,"keys":[[101,1109,337,1257],[356,1109,587,1257],[604,1109,840,1257],[101,1287,337,1436],[356,1287,587,1436],[604,1287,840,1436]],"see":[70,1540],"must":[112,1512],"side":[16,914],"band":[356,676],"hub":[468,927,104,130,0],"c":"#d0ab7d","fx":[{"t":"glow"},{"t":"beat","img":"bear-knob","x":468,"y":927.5,"r":106}]},
+  gray:{"n":"灰貓","w":941,"h":1672,"screen":[128,289,810,692],"r":38,"keys":[[127,1128,341,1260],[363,1128,576,1260],[597,1128,807,1260],[127,1290,341,1425],[363,1290,576,1425],[597,1290,807,1425]],"see":[78,1542],"must":[96,1500],"side":[16,941],"band":[330,655],"hub":[468,983,108,130,2],"c":"#b89c77","fx":[{"t":"glow"},{"t":"beat","img":"gray-paw","x":468.5,"y":940,"r":111}]},
+  golden:{"n":"金貓","w":941,"h":1671,"screen":[125,289,809,692],"r":40,"keys":[[124,1126,341,1258],[360,1126,577,1258],[595,1126,808,1258],[124,1287,341,1426],[360,1287,577,1426],[595,1287,808,1426]],"see":[70,1542],"must":[90,1500],"side":[12,941],"band":[330,655],"hub":[467,983,108,130,2],"c":"#bfa171","fx":[{"t":"glow"},{"t":"beat","img":"golden-paw","x":467.5,"y":940,"r":111}]},
+  amp:{"n":"深藍音響","w":941,"h":1672,"screen":[100,340,837,754],"r":40,"keys":[[119,1170,327,1290],[366,1170,573,1290],[612,1170,820,1290],[119,1330,327,1450],[366,1330,573,1450],[612,1330,820,1450]],"see":[86,1552],"must":[190,1520],"side":[38,906],"band":[385,708],"hub":[470,960,72,158,1],"c":"#bb9d79","fx":[{"t":"spin","img":"amp-disc","x":470,"y":960.5,"r":91,"s":9}]},
+  jukebox:{"n":"點唱機","w":941,"h":1672,"screen":[164,282,781,708],"r":72,"keys":[[146,1148,341,1274],[375,1148,569,1274],[603,1148,799,1274],[146,1306,341,1434],[375,1306,569,1434],[603,1306,799,1434]],"see":[82,1552],"must":[92,1520],"side":[18,922],"band":[354,636],"hub":null,"c":"#c1a481","fx":[{"t":"glow"}]},
+  blue:{"n":"藍色收音機","w":1166,"h":2076,"screen":[111,171,1056,848],"r":46,"keys":[[88,1262,569,1480],[597,1262,1078,1480],[88,1506,569,1724],[597,1506,1078,1724],[88,1750,569,1968],[597,1750,1078,1968]],"see":[24,2050],"must":[30,2010],"side":[30,1136],"band":[230,790],"hub":[583,1073,79,165,1],"c":"#ceb9b0","fx":[{"t":"needle","x":583,"y":1072.7,"r":173}]}
 };
-const PICS='looks/',VER='69c26c2f';
+const PICS='looks/',VER='f69c225a';
 const okSrc=s=>typeof s==='string'&&(/^b[0-3]$/.test(s)||/^[A-Za-z0-9_-]{10,80}$/.test(s));
 const width=n=>[...n].reduce((a,c)=>a+(c.charCodeAt(0)<256?.58:1),0);
 const goodKeys=k=>Array.isArray(k)&&k.length>0&&k.length<=MAXKEY&&k.every(x=>x&&typeof x.n==='string'&&x.n.trim()&&width(x.n)<=8&&okSrc(x.s));
+const five=k=>Array.isArray(k)?k.slice(0,MAXKEY):k;
 const has=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 function clean(o){                         /* 壞掉的那台丟掉，好的留著；第一台壞了就用內建的 */
   if(!o||o.v!==1||!Array.isArray(o.r))return null;
   const ok=r=>r&&typeof r.n==='string'&&goodKeys(r.k),r0=o.r[0];
   const first=ok(r0)&&r0.k.length===4?{n:r0.n,look:'first',k:r0.k}:DEF.r[0];
-  const rest=o.r.slice(1,MAXRADIO).filter(ok).map(r=>({n:r.n,look:has(LOOKS,r.look)?r.look:'cassette',k:r.k}));
+  const rest=o.r.slice(1,MAXRADIO).map(r=>r&&{...r,k:five(r.k)}).filter(ok).map(r=>({n:r.n,look:has(LOOKS,r.look)?r.look:'cassette',k:r.k}));
   return{v:1,i:+o.i||0,t:String(o.t||''),r:[first,...(rest.length?rest:[DEF.r[1]])]};
 }
 const pack=o=>`${OPEN} ${o.t}\n${JSON.stringify(o,null,1)}\n${CLOSE}\n`;
@@ -282,6 +299,9 @@ function plan(W,H,cur,names,L){
     if(n===cur){F.name[n]=at(.36,Math.min(K.h*.42,K.w*.84/Math.max(wn,3)));
       const h=K.h*.27,w=Math.min(h*2.1,K.w*.5);F.bars={x:K.x+(K.w-w)/2,y:K.y+K.h*.65,w,h};F.icon={x:K.x+K.w/2-h/2,y:K.y+K.h*.65,w:h,h}}
   });
+  /* 中間的圓鍵：至少 52 大，但不碰到影片，也不碰到下面的鍵 */
+  if(L.hub){const [hx,hy,hr,hh]=L.hub,cy=Y(hy),room=Math.min(F.key[0].y-cy,cy-F.glass.y-F.glass.h)-1,r=Math.max(hr*s,Math.min(26,room));
+    F.hub={x:Z(hx),y:cy,r,hit:Math.max(r,Math.min(room,hh*s))}}
   return F;
 }
 /* PLAN-END */
@@ -299,10 +319,12 @@ const NEEDLE='<svg viewBox="-1 -1 2 2" width="100%" height="100%"><path d="M-.03
 /* 唱片中間的紙上畫一點花樣，轉起來才看得出來 */
 const LABEL='<svg class="go" viewBox="-100 -100 200 200" width="100%" height="100%" fill="none" stroke-linecap="round"><path d="M-62-46A77 77 0 0 1 62-46" stroke="#fff3e6" stroke-width="7" opacity=".9"/><path d="M-46-24A52 52 0 0 1 46-24" stroke="#fff3e6" stroke-width="4" opacity=".7"/><circle cx="0" cy="72" r="9" fill="#a83f56"/><circle cx="-26" cy="67" r="5" fill="#a83f56"/><circle cx="26" cy="67" r="5" fill="#a83f56"/></svg>';
 const flakes=n=>{let h='',r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647;for(let i=0;i<n;i++){const z=1.6+R()*2.6,t=7+R()*8;h+=`<i style="left:${(R()*98).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(.55+R()*.45).toFixed(2)};animation-duration:${t.toFixed(1)}s;animation-delay:-${(R()*t).toFixed(1)}s"></i>`}return h};
+const MARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 4.2v15.6a1 1 0 0 0 1.52.85l12.6-7.8a1 1 0 0 0 0-1.7L8.52 3.35A1 1 0 0 0 7 4.2z"/><path class="hold" d="M5.2 3h4.6a.8.8 0 0 1 .8.8v16.4a.8.8 0 0 1-.8.8H5.2a.8.8 0 0 1-.8-.8V3.8a.8.8 0 0 1 .8-.8zM14.2 3h4.6a.8.8 0 0 1 .8.8v16.4a.8.8 0 0 1-.8.8h-4.6a.8.8 0 0 1-.8-.8V3.8a.8.8 0 0 1 .8-.8z"/></svg>';
 /* 做出這台的鍵、字和零件。YouTube 的框不動，所以換外觀不會斷歌 */
 function build(){
   R=S.r[at];names=R.k.map(k=>k.n.trim());L=LOOKS[face];const url=PICS+face;
-  $('keys').innerHTML=L.keys.slice(0,MAXKEY).map((k,i)=>i<names.length?`<button type="button" id="b${i}"></button>`:`<a id="b${i}" href="?edit=${at}" aria-label="加一個鍵">＋</a>`).join('');
+  $('keys').innerHTML=L.keys.slice(0,MAXKEY).map((k,i)=>i<names.length?`<button type="button" id="b${i}"></button>`:`<a id="b${i}" href="?edit=${at}" aria-label="加一個鍵">＋</a>`).join('')
+    +`<button type="button" id="act" class="pp">${MARK}<b id="word"></b></button>`+(L.hub?`<button type="button" id="hub" class="pp ${['bare','disc','paw'][L.hub[4]]}"><i></i>${MARK}</button>`:'');
   over.innerHTML=names.map((n,i)=>`<div class="lamp" id="q${i}"></div>`).join('')+names.map((n,i)=>`<div class="name${two(n)?' two':''}" id="n${i}">${esc(n)}</div>`).join('')
     +'<div id="bars"><i></i><i></i><i></i><i></i><i></i></div><svg id="icon" viewBox="-1 -1 2 2"><path d="M-.45-.7L.75 0L-.45.7z" fill="#2b2a3a" stroke="#2b2a3a" stroke-width=".2" stroke-linejoin="round"/></svg><div class="tap" id="tap"></div>';
   const three=(id,f)=>`<div id="${id}">`+[0,1,2].map(i=>`<i id="${id}${i}" style="background-image:url(${url}${f}.webp)"></i>`).join('')+'</div>';
@@ -334,6 +356,8 @@ function show(){
   L.keys.slice(0,MAXKEY).forEach((k,i)=>{const e=$('b'+i),K=F.key[i],r=K.h*.28+'px';put(e,K);e.style.borderRadius=r;
     if(i<names.length){const q=$('q'+i);put(q,K);q.style.borderRadius=r;q.classList.toggle('on',i===cur);move($('n'+i),F.name[i])}else{e.style.fontSize=K.h*.4+'px';e.style.lineHeight=K.h+'px'}});
   if(cur>=0){put($('bars'),F.bars);put($('icon'),F.icon)}
+  const pk=F.key[PAUSE],pe=$('act');put(pe,pk);pe.style.borderRadius=pk.h*.28+'px';pe.style.setProperty('--f',Math.min(pk.h*.46,pk.w*.27).toFixed(1)+'px');
+  if(L.hub){const h=F.hub,he=$('hub');put(he,{x:h.x-h.hit,y:h.y-h.hit,w:2*h.hit,h:2*h.hit});he.style.setProperty('--r',h.r.toFixed(1)+'px')}
   const tn=$('turn');tn.style.display=F.turn?'block':'none';if(F.turn){tn.style.left=F.right+20+'px';tn.style.top=H*.25+'px';tn.style.width=Math.max(120,W-F.right-40)+'px'}
   $('dress').style.display=F.turn?'none':'';if(F.turn)rack.classList.remove('on');
   rack.style.maxHeight=Math.max(150,innerHeight-Math.ceil(F.glass.y+F.glass.h)-6)+'px';      /* 選的時候也不蓋到 YouTube */
@@ -345,7 +369,7 @@ function set(m){
   $('say').textContent=$('hint').textContent=SAY[m]||'';label();paint();
   $('live').textContent=cur<0?'':m==='playing'?'正在播'+names[cur]:m==='paused'?'停住了':SAY[m]||'';
 }
-function label(){names.forEach((n,i)=>$('b'+i).setAttribute('aria-label',i===cur?(mode==='playing'?'停止'+n:'繼續播'+n):'播放'+n))}
+function label(){const w=mode==='playing'?'暫停':'開始';$('word').textContent=w;$('act').setAttribute('aria-label',w);if(L.hub)$('hub').setAttribute('aria-label',w);names.forEach((n,i)=>$('b'+i).setAttribute('aria-label',i===cur?(mode==='playing'?'停止'+n:'繼續播'+n):'播放'+n))}
 /* 換外觀：圖先載好才換，載不到就留在原來那台 */
 function wear(k,save){
   if(!has(LOOKS,k))return;want=k;const im=new Image(),open=rack.classList.contains('on');
@@ -442,9 +466,10 @@ function broken(code){
   if(++errs>15){clearTimeout(timer);set('fail');return}
   blank();set('wait');later(700,()=>{step(dir);watch()});
 }
-function tap(i){
+function flash(b,r){const t=$('tap');put(t,b);t.style.borderRadius=r+'px';t.classList.remove('go');void t.offsetWidth;t.classList.add('go')}
+function tap(i,from){
   const now=Date.now();if(now-lastTap<900||!names[i])return;lastTap=now;   /* 連按兩下只算一次 */
-  const t=$('tap');put(t,F.key[i]);t.style.borderRadius=F.key[i].h*.28+'px';t.classList.remove('go');void t.offsetWidth;t.classList.add('go');
+  const h=F.hub;if(from==='act')flash(F.key[PAUSE],F.key[PAUSE].h*.28);else if(from==='hub')flash({x:h.x-h.r,y:h.y-h.r,w:2*h.r,h:2*h.r},h.r);else flash(F.key[i],F.key[i].h*.28);
   if(i===cur){
     if(mode==='playing'){tube.pauseVideo();return}
     if(mode==='fail'||mode==='net'||!ready){loaded='';start(i);return}
@@ -466,7 +491,7 @@ async function refresh(){
   if(cur>=0)return;
   if(!same){const open=rack.classList.contains('on');S=n;pickRadio();dressed();rack.classList.toggle('on',open)}else if(ready&&Date.now()-loadedAt>6e5)cue();
 }
-$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tap(+b.id.slice(1))});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='act'||b.id==='hub')tap(cur<0?last():cur,b.id);else tap(+b.id.slice(1))});
 strip.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dress')rack.classList.add('on');else turnTo(+b.dataset.r)});
 rack.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='done'){rack.classList.remove('on');mem.set('radio-met','1')}else{mem.set('radio-met','1');wear(b.dataset.k,true)}});
 $('prev').addEventListener('click',()=>skip(-1));$('next').addEventListener('click',()=>skip(1));
@@ -571,7 +596,7 @@ function draw(){
    +(MOM?'':'<p class="q">最早的那一台不在這裡，這頁怎麼改都不會動到它。</p>')
    +`<div class="now">現在改的是 <b>${esc(r.n||'（沒有名字）')}</b><p class="addr">網址：${esc(addr(sel))}</p>${first?'<p>這是原本的網址，固定四個鍵。改了以後，手機上的圖示不用換。</p>':'<p>樣子不用在這裡選。回到收音機，按最下面的「換外觀」。</p>'}${top}</div>`
    +`<label for="rn">這台的名字</label><input id="rn" data-f="rn" value="${esc(r.n)}" autocomplete="off">`
-   +`<h2>按鍵（${r.k.length} 個，${first?'固定四個':'最多六個'}）</h2>`
+   +`<h2>按鍵（${r.k.length} 個，${first?'固定四個':'最多五個，第六個鍵固定是開始和暫停'}）</h2>`
    +r.k.map((k,j)=>{const w=where.filter(b=>b.k===j);return`<div class="key${w.length?' bad':''}" id="key${j}"><b>第 ${j+1} 個鍵</b>`
      +w.map(b=>`<div class="msg no">${b.m}</div>`).join('')
      +`<label for="kn${j}">鍵上的字</label><input id="kn${j}" data-f="kn" data-i="${j}" value="${esc(k.n)}" autocomplete="off">`
